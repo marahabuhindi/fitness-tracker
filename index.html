@@ -52,9 +52,18 @@
   .daynav .label .d{font-weight:700;font-size:16px;}
   .daynav .label .d2{color:var(--muted);font-size:12px;}
   .today-btn{
-    display:block;margin:0 auto 14px;background:none;border:1px solid var(--accent2);
+    display:block;margin:0 auto 10px;background:none;border:1px solid var(--accent2);
     color:var(--accent);padding:5px 12px;border-radius:20px;font-size:12px;
   }
+
+  .swap-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:6px;}
+  .swap-row button{
+    background:var(--card2);border:1px solid var(--border);color:var(--muted);
+    padding:6px 11px;border-radius:20px;font-size:12px;white-space:nowrap;
+  }
+  .swap-row button.active{background:var(--accent);border-color:var(--accent);color:#241a35;font-weight:600;}
+  .swap-note{text-align:center;color:var(--muted);font-size:11.5px;margin-bottom:14px;}
+  .swap-note button{background:none;border:none;color:var(--accent);text-decoration:underline;font-size:11.5px;padding:0;margin-left:4px;}
 
   .rest-card{
     background:var(--card);border:1px solid var(--border);border-radius:16px;
@@ -150,6 +159,8 @@
         <button id="nextDay">›</button>
       </div>
       <button class="today-btn" id="jumpToday">Jump to today</button>
+      <div class="swap-row" id="swapRow"></div>
+      <div class="swap-note" id="swapNote"></div>
       <div id="todayContent"></div>
     </section>
 
@@ -252,6 +263,22 @@ const PLAN = {
 
 const DAY_NAMES = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 
+// Each workout template is represented by whichever day key in PLAN defines it.
+// Used to let you swap which workout you do on a given date, regardless of weekday.
+const WORKOUT_TYPES = [
+  {key:"Monday", label:"Lower A", emoji:"🏋️"},
+  {key:"Wednesday", label:"Upper + Core", emoji:"💪"},
+  {key:"Friday", label:"Lower B", emoji:"🏋️"},
+  {key:"Tuesday", label:"Cardio + Core", emoji:"🚶"},
+  {key:"Sunday", label:"Rest", emoji:"😌"}
+];
+// Saturday shares Tuesday's template and Thursday shares Sunday's — map every
+// calendar day to the WORKOUT_TYPES key that represents its underlying template.
+const CANONICAL_TYPE = {
+  Monday:"Monday", Tuesday:"Tuesday", Wednesday:"Wednesday", Thursday:"Sunday",
+  Friday:"Friday", Saturday:"Tuesday", Sunday:"Sunday"
+};
+
 /* ---------------- Storage ---------------- */
 const STORE_KEY = "strengthPlanLogs_v1";
 function loadLogs(){
@@ -259,6 +286,13 @@ function loadLogs(){
 }
 function saveLogs(logs){ localStorage.setItem(STORE_KEY, JSON.stringify(logs)); }
 let LOGS = loadLogs();
+
+const OVERRIDE_KEY = "strengthPlanOverrides_v1";
+function loadOverrides(){
+  try{ return JSON.parse(localStorage.getItem(OVERRIDE_KEY)) || {}; }catch(e){ return {}; }
+}
+function saveOverrides(overrides){ localStorage.setItem(OVERRIDE_KEY, JSON.stringify(overrides)); }
+let OVERRIDES = loadOverrides();
 
 function dateKey(d){
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -274,12 +308,16 @@ let activeTab = "today";
 
 /* ---------------- Render: Today ---------------- */
 function renderToday(){
-  const dayName = DAY_NAMES[selectedDate.getDay()];
-  document.getElementById("dayLabel").textContent = dayName;
+  const calendarDayName = DAY_NAMES[selectedDate.getDay()];
+  const key = dateKey(selectedDate);
+  const activeDayName = OVERRIDES[key] || calendarDayName;
+
+  document.getElementById("dayLabel").textContent = calendarDayName;
   document.getElementById("dateLabel").textContent = fmtDate(selectedDate);
 
-  const plan = PLAN[dayName];
-  const key = dateKey(selectedDate);
+  renderSwapRow(key, activeDayName, calendarDayName);
+
+  const plan = PLAN[activeDayName];
   const dayLogs = LOGS[key] || {};
   const container = document.getElementById("todayContent");
   container.innerHTML = "";
@@ -297,6 +335,42 @@ function renderToday(){
   plan.exercises.forEach(exercise => {
     container.appendChild(renderExerciseCard(exercise, key, dayLogs[exercise.id]));
   });
+}
+
+function renderSwapRow(dateKeyStr, activeDayName, calendarDayName){
+  const canonicalActive = CANONICAL_TYPE[activeDayName];
+  const canonicalDefault = CANONICAL_TYPE[calendarDayName];
+
+  const row = document.getElementById("swapRow");
+  row.innerHTML = WORKOUT_TYPES.map(w => `
+    <button data-day="${w.key}" class="${w.key===canonicalActive?"active":""}">${w.emoji} ${w.label}</button>
+  `).join("");
+
+  row.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const chosenDay = btn.dataset.day;
+      if(chosenDay === canonicalDefault){
+        delete OVERRIDES[dateKeyStr];
+      } else {
+        OVERRIDES[dateKeyStr] = chosenDay;
+      }
+      saveOverrides(OVERRIDES);
+      openExercise = null;
+      renderToday();
+    });
+  });
+
+  const note = document.getElementById("swapNote");
+  if(canonicalActive !== canonicalDefault){
+    note.innerHTML = `Swapped from your usual ${calendarDayName} workout.<button id="resetSwap">Reset to default</button>`;
+    document.getElementById("resetSwap").addEventListener("click", () => {
+      delete OVERRIDES[dateKeyStr];
+      saveOverrides(OVERRIDES);
+      renderToday();
+    });
+  } else {
+    note.innerHTML = "";
+  }
 }
 
 function renderExerciseCard(exercise, dateKeyStr, log){
