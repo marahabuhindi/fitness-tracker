@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Strength Plan" />
+<meta name="theme-color" content="#171426" />
+<title>My Strength Plan</title>
+<style>
+  :root{
+    --bg:#14121f;
+    --card:#1e1b30;
+    --card2:#252140;
+    --accent:#b98af0;
+    --accent2:#7c5cff;
+    --text:#f1eefc;
+    --muted:#9a93b8;
+    --green:#5fd1a3;
+    --border:#332e4d;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+    padding-bottom:env(safe-area-inset-bottom);
+    overscroll-behavior:none;
+  }
+  #app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+  header{
+    padding:calc(env(safe-area-inset-top) + 14px) 18px 12px;
+    background:linear-gradient(180deg,#221d3a,#14121f);
+    position:sticky;top:0;z-index:5;
+    border-bottom:1px solid var(--border);
+  }
+  header h1{margin:0;font-size:20px;font-weight:700;}
+  header .sub{color:var(--muted);font-size:13px;margin-top:2px;}
+  main{flex:1;padding:14px 14px 90px;}
+  section{display:none;}
+  section.active{display:block;}
+
+  .daynav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .daynav button{
+    background:var(--card2);border:1px solid var(--border);color:var(--text);
+    width:38px;height:38px;border-radius:10px;font-size:16px;
+  }
+  .daynav .label{text-align:center;flex:1;}
+  .daynav .label .d{font-weight:700;font-size:16px;}
+  .daynav .label .d2{color:var(--muted);font-size:12px;}
+  .today-btn{
+    display:block;margin:0 auto 14px;background:none;border:1px solid var(--accent2);
+    color:var(--accent);padding:5px 12px;border-radius:20px;font-size:12px;
+  }
+
+  .rest-card{
+    background:var(--card);border:1px solid var(--border);border-radius:16px;
+    padding:32px 20px;text-align:center;color:var(--muted);
+  }
+  .rest-card .big{font-size:34px;margin-bottom:8px;}
+
+  .workout-title{font-size:15px;color:var(--accent);font-weight:700;margin:0 0 12px 4px;}
+
+  .exercise{
+    background:var(--card);border:1px solid var(--border);border-radius:16px;
+    margin-bottom:12px;overflow:hidden;transition:border-color .15s;
+  }
+  .exercise.done{border-color:var(--green);}
+  .ex-head{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;}
+  .ex-icon{
+    width:44px;height:44px;flex:none;background:var(--card2);border-radius:12px;
+    display:flex;align-items:center;justify-content:center;color:var(--accent);
+  }
+  .ex-icon svg{width:26px;height:26px;}
+  .ex-info{flex:1;min-width:0;}
+  .ex-info .name{font-weight:600;font-size:15px;}
+  .ex-info .target{color:var(--muted);font-size:12.5px;margin-top:1px;}
+  .ex-check{
+    width:26px;height:26px;border-radius:50%;border:2px solid var(--border);
+    flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;color:transparent;
+  }
+  .exercise.done .ex-check{background:var(--green);border-color:var(--green);color:#0c1f18;}
+  .ex-body{padding:0 14px 14px;display:none;}
+  .exercise.open .ex-body{display:block;}
+
+  .field-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+  .field{flex:1;min-width:90px;}
+  .field label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;}
+  .field select, .field input{
+    width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);
+    padding:9px 10px;border-radius:10px;font-size:14px;
+  }
+  .variations{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .variations button{
+    background:var(--card2);border:1px solid var(--border);color:var(--muted);
+    padding:6px 10px;border-radius:20px;font-size:12px;
+  }
+  .variations button.active{background:var(--accent2);border-color:var(--accent2);color:#fff;}
+  .save-btn{
+    margin-top:12px;width:100%;background:var(--accent2);border:none;color:#fff;
+    padding:10px;border-radius:10px;font-weight:600;font-size:14px;
+  }
+  .last-log{font-size:11.5px;color:var(--muted);margin-top:8px;}
+
+  .progress-select{
+    width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);
+    padding:10px;border-radius:10px;font-size:14px;margin-bottom:16px;
+  }
+  .prog-entry{
+    display:flex;align-items:center;gap:10px;background:var(--card);
+    border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;
+  }
+  .prog-entry .pdate{width:64px;font-size:12px;color:var(--muted);flex:none;}
+  .prog-entry .bar-wrap{flex:1;background:var(--card2);border-radius:6px;overflow:hidden;height:22px;}
+  .prog-entry .bar{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:6px;}
+  .prog-entry .pval{width:74px;text-align:right;font-size:13px;font-weight:600;flex:none;}
+  .empty-msg{color:var(--muted);font-size:14px;text-align:center;padding:40px 10px;}
+
+  nav.tabbar{
+    position:fixed;bottom:0;left:0;right:0;background:#1a1730;border-top:1px solid var(--border);
+    display:flex;padding-bottom:env(safe-area-inset-bottom);
+    max-width:520px;margin:0 auto;
+  }
+  nav.tabbar button{
+    flex:1;background:none;border:none;color:var(--muted);padding:10px 0 8px;font-size:11px;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+  }
+  nav.tabbar button.active{color:var(--accent);}
+  nav.tabbar .icon{font-size:18px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 id="headerTitle">My Strength Plan</h1>
+    <div class="sub" id="headerSub">Lower belly / thighs focus · strength + incline walks</div>
+  </header>
+
+  <main>
+    <section id="tab-today" class="active">
+      <div class="daynav">
+        <button id="prevDay">‹</button>
+        <div class="label">
+          <div class="d" id="dayLabel">Monday</div>
+          <div class="d2" id="dateLabel">Jul 2</div>
+        </div>
+        <button id="nextDay">›</button>
+      </div>
+      <button class="today-btn" id="jumpToday">Jump to today</button>
+      <div id="todayContent"></div>
+    </section>
+
+    <section id="tab-week">
+      <div id="weekContent"></div>
+    </section>
+
+    <section id="tab-progress">
+      <select class="progress-select" id="progressSelect"></select>
+      <div id="progressContent"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-tab="today" class="active"><span class="icon">📅</span>Today</button>
+    <button data-tab="week"><span class="icon">🗓️</span>Week</button>
+    <button data-tab="progress"><span class="icon">📈</span>Progress</button>
+  </nav>
+</div>
+
+<script>
+/* ---------------- Icons ---------------- */
+const ICONS = {
+  squat: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.2" r="1.8"/><path d="M12 6.2v3.5"/><path d="M9 9.7h6"/><path d="M9 9.7l-1.4 4.6"/><path d="M15 9.7l1.4 4.6"/><path d="M7.6 14.3l-.8 5.5"/><path d="M16.4 14.3l.8 5.5"/><path d="M9 9.7l-2 2.6"/><path d="M15 9.7l2 2.6"/></svg>`,
+  hinge: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="4.5" r="1.8"/><path d="M8.5 6.3l4 5.2"/><path d="M12.5 11.5h5"/><path d="M12.5 11.5l-1 8"/><path d="M12.5 11.5l3 8"/><path d="M8.5 6.3l-3 2"/></svg>`,
+  lunge: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.2" r="1.8"/><path d="M12 6.2v4"/><path d="M12 10.2l-4 2"/><path d="M8 12.2l1 6.5"/><path d="M12 10.2l5 3"/><path d="M17 13.2l-3 5.5"/><path d="M12 10.2l-3-2"/><path d="M12 10.2l3-1.5"/></svg>`,
+  hipthrust: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="4.5" cy="14" r="1.8"/><path d="M6.2 14.5h6"/><path d="M12.2 14.5l2.3-4.5"/><path d="M14.5 10l5-1"/><path d="M12.2 14.5l3 4.5"/><path d="M6.2 14.5l1 4.5"/></svg>`,
+  push: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="5" r="1.8"/><path d="M7 6.8v6"/><path d="M7 8.5h6.5"/><path d="M13.5 8.5l4-1"/><path d="M7 12.8l-1.5 6.2"/><path d="M7 12.8l2.5 6.2"/></svg>`,
+  pull: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="5" r="1.8"/><path d="M17 6.8v6"/><path d="M17 8.5h-6.5"/><path d="M10.5 8.5l-4-1"/><path d="M17 12.8l-1.5 6.2"/><path d="M17 12.8l2.5 6.2"/></svg>`,
+  press: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.8"/><path d="M12 6.8v5.5"/><path d="M12 8l-3.5-4"/><path d="M12 8l3.5-4"/><path d="M12 12.3l-2 6.7"/><path d="M12 12.3l2 6.7"/></svg>`,
+  core: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="14.5" r="1.8"/><path d="M6.8 14.8h6"/><path d="M9.5 14.8l1.5-4"/><path d="M11 10.8l4-1"/><path d="M9.5 14.8l3.5 2"/><path d="M13 16.8l4-.5"/></svg>`,
+  abduction: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.2" r="1.8"/><path d="M12 6.2v6"/><path d="M9 9.5h6"/><path d="M12 12.2l-1.5 6.6"/><path d="M12 12.2l5-3"/></svg>`,
+  walk: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4.2" r="1.8"/><path d="M13 6.2l-1.5 5.5"/><path d="M11.5 11.7l-4 2.5"/><path d="M11.5 11.7l3.5 1.5"/><path d="M15 13.2l3 5.5"/><path d="M7.5 14.2l1 5"/><path d="M4 20l4-3"/></svg>`
+};
+
+/* ---------------- Exercise definitions ---------------- */
+// logType: weight (weight+reps), reps (bodyweight reps, optional weight), hold (seconds), cardio (minutes+incline)
+function ex(id,name,icon,sets,target,logType,variations){
+  return {id,name,icon,sets,target,logType,variations};
+}
+
+const PLAN = {
+  Monday: {
+    title: "Lower Body A — Glutes & Quads",
+    type: "strength",
+    exercises: [
+      ex("goblet-squat","Goblet Squat","squat",3,"10-12 reps","weight",["Dumbbell Goblet Squat","Bodyweight Squat","Cable Squat (rope attachment)"]),
+      ex("cable-rdl","Romanian Deadlift","hinge",3,"10-12 reps","weight",["Cable RDL","Dumbbell RDL","Single-Leg RDL (bodyweight)"]),
+      ex("walking-lunge","Walking Lunge","lunge",3,"10 reps/leg","weight",["Bodyweight Walking Lunge","Dumbbell Walking Lunge","Reverse Lunge"]),
+      ex("cable-hip-abduction","Hip Abduction","abduction",3,"12-15/side","weight",["Cable Hip Abduction","Side-Lying Leg Raise","Standing Side Leg Raise"]),
+      ex("hip-thrust","Glute Bridge / Hip Thrust","hipthrust",3,"12-15 reps","weight",["Bodyweight Glute Bridge","Dumbbell Hip Thrust (on bench)","Single-Leg Glute Bridge"]),
+      ex("plank-mon","Plank","core",3,"30-45 sec hold","hold",["Forearm Plank","Knee Plank","Plank Shoulder Taps"])
+    ]
+  },
+  Tuesday: {
+    title: "Incline Walk + Core",
+    type: "cardio",
+    exercises: [
+      ex("incline-walk-tue","Incline Treadmill Walk","walk",1,"30-40 min","cardio",["Incline 8%","Incline 10%","Incline 12%"]),
+      ex("leg-raise-tue","Leg Raise","core",3,"12-15 reps","reps",["Lying Leg Raise","Hanging Knee Raise","Captain's Chair Raise"]),
+      ex("dead-bug-tue","Dead Bug","core",3,"10/side","reps",["Bodyweight Dead Bug","Dead Bug + Dumbbell","Slow Tempo Dead Bug"])
+    ]
+  },
+  Wednesday: {
+    title: "Upper Body + Core",
+    type: "strength",
+    exercises: [
+      ex("lat-pulldown","Lat Pulldown","pull",3,"10-12 reps","weight",["Wide-Grip Cable Lat Pulldown","Close-Grip Lat Pulldown","Single-Arm Cable Pulldown"]),
+      ex("chest-press","Chest Press","push",3,"10-12 reps","weight",["Cable Chest Press","Dumbbell Chest Press","Standing Cable Fly"]),
+      ex("cable-row","Seated Row","pull",3,"10-12 reps","weight",["Seated Cable Row","Standing Cable Row","Single-Arm Cable Row"]),
+      ex("shoulder-press","Shoulder Press","press",3,"10-12 reps","weight",["Seated Dumbbell Press","Standing Dumbbell Press","Cable Shoulder Press"]),
+      ex("cable-crunch","Cable Crunch","core",3,"15 reps","weight",["Kneeling Cable Crunch","Standing Cable Crunch","Bodyweight Crunch"]),
+      ex("bicycle-crunch","Bicycle Crunch","core",3,"15 reps","reps",["Bicycle Crunch","Reverse Crunch","Russian Twist"])
+    ]
+  },
+  Thursday: { title: "Rest Day", type: "rest", exercises: [] },
+  Friday: {
+    title: "Lower Body B — Hamstrings & Glutes",
+    type: "strength",
+    exercises: [
+      ex("dumbbell-rdl","Dumbbell RDL","hinge",3,"10-12 reps","weight",["Dumbbell RDL","Single-Leg RDL","Cable RDL"]),
+      ex("step-up","Step-Up","lunge",3,"10 reps/leg","weight",["Dumbbell Step-Up","Bodyweight Step-Up","Lateral Step-Up"]),
+      ex("cable-kickback","Glute Kickback","hipthrust",3,"12-15/side","weight",["Cable Glute Kickback","Bodyweight Donkey Kick","Kneeling Kickback"]),
+      ex("sumo-squat","Sumo Squat","squat",3,"12 reps","weight",["Dumbbell Sumo Squat","Bodyweight Sumo Squat","Cable Sumo Squat"]),
+      ex("side-leg-raise","Side-Lying Leg Raise","abduction",3,"15/side","reps",["Side-Lying Leg Raise","Cable Hip Abduction","Standing Side Leg Raise"]),
+      ex("plank-fri","Plank","core",3,"30-45 sec hold","hold",["Forearm Plank","Knee Plank","Plank Shoulder Taps"])
+    ]
+  },
+  Saturday: {
+    title: "Incline Walk + Core",
+    type: "cardio",
+    exercises: [
+      ex("incline-walk-sat","Incline Treadmill Walk","walk",1,"30-40 min","cardio",["Incline 8%","Incline 10%","Incline 12%"]),
+      ex("leg-raise-sat","Leg Raise","core",3,"12-15 reps","reps",["Lying Leg Raise","Hanging Knee Raise","Captain's Chair Raise"]),
+      ex("dead-bug-sat","Dead Bug","core",3,"10/side","reps",["Bodyweight Dead Bug","Dead Bug + Dumbbell","Slow Tempo Dead Bug"])
+    ]
+  },
+  Sunday: { title: "Rest Day", type: "rest", exercises: [] }
+};
+
+const DAY_NAMES = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+/* ---------------- Storage ---------------- */
+const STORE_KEY = "strengthPlanLogs_v1";
+function loadLogs(){
+  try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }catch(e){ return {}; }
+}
+function saveLogs(logs){ localStorage.setItem(STORE_KEY, JSON.stringify(logs)); }
+let LOGS = loadLogs();
+
+function dateKey(d){
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function fmtDate(d){
+  return d.toLocaleDateString(undefined,{month:"short",day:"numeric"});
+}
+
+/* ---------------- State ---------------- */
+let selectedDate = new Date();
+let openExercise = null;
+let activeTab = "today";
+
+/* ---------------- Render: Today ---------------- */
+function renderToday(){
+  const dayName = DAY_NAMES[selectedDate.getDay()];
+  document.getElementById("dayLabel").textContent = dayName;
+  document.getElementById("dateLabel").textContent = fmtDate(selectedDate);
+
+  const plan = PLAN[dayName];
+  const key = dateKey(selectedDate);
+  const dayLogs = LOGS[key] || {};
+  const container = document.getElementById("todayContent");
+  container.innerHTML = "";
+
+  if(plan.type === "rest"){
+    container.innerHTML = `<div class="rest-card"><div class="big">😌</div>Rest day.<br/>Recovery is part of the plan — no workout logged.</div>`;
+    return;
+  }
+
+  const title = document.createElement("div");
+  title.className = "workout-title";
+  title.textContent = plan.title;
+  container.appendChild(title);
+
+  plan.exercises.forEach(exercise => {
+    container.appendChild(renderExerciseCard(exercise, key, dayLogs[exercise.id]));
+  });
+}
+
+function renderExerciseCard(exercise, dateKeyStr, log){
+  const wrap = document.createElement("div");
+  const isOpen = openExercise === exercise.id;
+  const isDone = !!(log && log.done);
+  wrap.className = "exercise" + (isOpen ? " open" : "") + (isDone ? " done" : "");
+
+  const chosenVariation = (log && log.variation) || exercise.variations[0];
+
+  wrap.innerHTML = `
+    <div class="ex-head">
+      <div class="ex-icon">${ICONS[exercise.icon] || ""}</div>
+      <div class="ex-info">
+        <div class="name">${exercise.name}</div>
+        <div class="target">${exercise.sets > 1 ? exercise.sets + " sets · " : ""}${exercise.target}</div>
+      </div>
+      <div class="ex-check">✓</div>
+    </div>
+    <div class="ex-body">
+      <div class="variations">
+        ${exercise.variations.map(v => `<button data-variation="${v}" class="${v===chosenVariation?"active":""}">${v}</button>`).join("")}
+      </div>
+      ${renderFields(exercise, log)}
+      <button class="save-btn">Save & Mark Done</button>
+      ${log ? `<div class="last-log">Last saved: ${describeLog(exercise, log)}</div>` : ""}
+    </div>
+  `;
+
+  wrap.querySelector(".ex-head").addEventListener("click", () => {
+    openExercise = isOpen ? null : exercise.id;
+    renderToday();
+  });
+
+  wrap.querySelectorAll(".variations button").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      wrap.querySelectorAll(".variations button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    });
+  });
+
+  const saveBtn = wrap.querySelector(".save-btn");
+  saveBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const variation = wrap.querySelector(".variations button.active").dataset.variation;
+    const entry = { variation, done: true, timestamp: Date.now() };
+
+    if(exercise.logType === "weight"){
+      entry.weight = wrap.querySelector('[data-field="weight"]').value;
+      entry.reps = wrap.querySelector('[data-field="reps"]').value;
+    } else if(exercise.logType === "reps"){
+      entry.reps = wrap.querySelector('[data-field="reps"]').value;
+      const w = wrap.querySelector('[data-field="weight"]');
+      if(w) entry.weight = w.value;
+    } else if(exercise.logType === "hold"){
+      entry.seconds = wrap.querySelector('[data-field="seconds"]').value;
+    } else if(exercise.logType === "cardio"){
+      entry.minutes = wrap.querySelector('[data-field="minutes"]').value;
+      entry.incline = wrap.querySelector('[data-field="incline"]').value;
+    }
+
+    if(!LOGS[dateKeyStr]) LOGS[dateKeyStr] = {};
+    LOGS[dateKeyStr][exercise.id] = entry;
+    saveLogs(LOGS);
+    openExercise = null;
+    renderToday();
+    renderProgressOptions();
+  });
+
+  return wrap;
+}
+
+function renderFields(exercise, log){
+  if(exercise.logType === "weight"){
+    return `<div class="field-row">
+      <div class="field"><label>Weight used</label><input data-field="weight" type="number" inputmode="decimal" placeholder="e.g. 10" value="${log?.weight||""}"></div>
+      <div class="field"><label>Reps done</label><input data-field="reps" type="number" inputmode="numeric" placeholder="e.g. 12" value="${log?.reps||""}"></div>
+    </div>`;
+  }
+  if(exercise.logType === "reps"){
+    return `<div class="field-row">
+      <div class="field"><label>Reps done</label><input data-field="reps" type="number" inputmode="numeric" placeholder="e.g. 15" value="${log?.reps||""}"></div>
+      <div class="field"><label>Added weight (optional)</label><input data-field="weight" type="number" inputmode="decimal" placeholder="0" value="${log?.weight||""}"></div>
+    </div>`;
+  }
+  if(exercise.logType === "hold"){
+    return `<div class="field-row">
+      <div class="field"><label>Seconds held</label><input data-field="seconds" type="number" inputmode="numeric" placeholder="e.g. 40" value="${log?.seconds||""}"></div>
+    </div>`;
+  }
+  if(exercise.logType === "cardio"){
+    return `<div class="field-row">
+      <div class="field"><label>Minutes</label><input data-field="minutes" type="number" inputmode="numeric" placeholder="e.g. 35" value="${log?.minutes||""}"></div>
+      <div class="field"><label>Incline %</label><input data-field="incline" type="number" inputmode="numeric" placeholder="e.g. 10" value="${log?.incline||""}"></div>
+    </div>`;
+  }
+  return "";
+}
+
+function describeLog(exercise, log){
+  if(exercise.logType === "weight") return `${log.weight || 0} x ${log.reps || 0} reps (${log.variation})`;
+  if(exercise.logType === "reps") return `${log.reps || 0} reps${log.weight ? " +"+log.weight+" wt" : ""} (${log.variation})`;
+  if(exercise.logType === "hold") return `${log.seconds || 0} sec (${log.variation})`;
+  if(exercise.logType === "cardio") return `${log.minutes || 0} min @ ${log.incline || 0}% (${log.variation})`;
+  return "";
+}
+
+/* ---------------- Render: Week ---------------- */
+function renderWeek(){
+  const container = document.getElementById("weekContent");
+  container.innerHTML = "";
+  DAY_NAMES.slice(1).concat(DAY_NAMES[0]).forEach(dayName => {
+    const plan = PLAN[dayName];
+    const card = document.createElement("div");
+    card.className = "exercise";
+    card.style.marginBottom = "10px";
+    const badge = plan.type === "rest" ? "😌 Rest" : plan.type === "cardio" ? "🚶 Cardio + Core" : "🏋️ Strength";
+    card.innerHTML = `
+      <div class="ex-head" style="cursor:default;">
+        <div class="ex-info">
+          <div class="name">${dayName}</div>
+          <div class="target">${plan.title}</div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);white-space:nowrap;">${badge}</div>
+      </div>
+      ${plan.exercises.length ? `<div class="ex-body" style="display:block;padding-top:0;">
+        ${plan.exercises.map(e=>`<div style="font-size:13px;color:var(--muted);padding:4px 0;">• ${e.name} — ${e.sets>1?e.sets+" x ":""}${e.target}</div>`).join("")}
+      </div>` : ""}
+    `;
+    container.appendChild(card);
+  });
+}
+
+/* ---------------- Render: Progress ---------------- */
+function getAllWeightExercises(){
+  const map = {};
+  Object.values(PLAN).forEach(day => {
+    day.exercises.forEach(e => {
+      if(e.logType === "weight") map[e.id] = e.name;
+    });
+  });
+  return map;
+}
+
+function renderProgressOptions(){
+  const select = document.getElementById("progressSelect");
+  const map = getAllWeightExercises();
+  const prevValue = select.value;
+  select.innerHTML = Object.entries(map).map(([id,name]) => `<option value="${id}">${name}</option>`).join("");
+  if(prevValue && map[prevValue]) select.value = prevValue;
+  renderProgress();
+}
+
+function renderProgress(){
+  const select = document.getElementById("progressSelect");
+  const exerciseId = select.value;
+  const container = document.getElementById("progressContent");
+  container.innerHTML = "";
+  if(!exerciseId){
+    container.innerHTML = `<div class="empty-msg">No exercises yet.</div>`;
+    return;
+  }
+
+  const entries = [];
+  Object.entries(LOGS).forEach(([date, dayLogs]) => {
+    const log = dayLogs[exerciseId];
+    if(log && log.weight){
+      entries.push({date, weight: parseFloat(log.weight)||0, reps: log.reps || "", variation: log.variation});
+    }
+  });
+  entries.sort((a,b) => a.date.localeCompare(b.date));
+
+  if(entries.length === 0){
+    container.innerHTML = `<div class="empty-msg">No logs yet for this exercise.<br/>Log a weight in the Today tab to see progress here.</div>`;
+    return;
+  }
+
+  const maxWeight = Math.max(...entries.map(e => e.weight), 1);
+  entries.slice().reverse().forEach(entry => {
+    const row = document.createElement("div");
+    row.className = "prog-entry";
+    const pct = Math.max(6, Math.round((entry.weight / maxWeight) * 100));
+    row.innerHTML = `
+      <div class="pdate">${entry.date.slice(5)}</div>
+      <div class="bar-wrap"><div class="bar" style="width:${pct}%"></div></div>
+      <div class="pval">${entry.weight}${entry.reps ? " x "+entry.reps : ""}</div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+/* ---------------- Tabs & nav ---------------- */
+function switchTab(tab){
+  activeTab = tab;
+  document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+  document.getElementById("tab-"+tab).classList.add("active");
+  document.querySelectorAll("nav.tabbar button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  if(tab === "today") renderToday();
+  if(tab === "week") renderWeek();
+  if(tab === "progress") renderProgressOptions();
+}
+
+document.querySelectorAll("nav.tabbar button").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+document.getElementById("prevDay").addEventListener("click", () => {
+  selectedDate = new Date(selectedDate.getTime() - 86400000);
+  openExercise = null;
+  renderToday();
+});
+document.getElementById("nextDay").addEventListener("click", () => {
+  selectedDate = new Date(selectedDate.getTime() + 86400000);
+  openExercise = null;
+  renderToday();
+});
+document.getElementById("jumpToday").addEventListener("click", () => {
+  selectedDate = new Date();
+  openExercise = null;
+  renderToday();
+});
+document.getElementById("progressSelect").addEventListener("change", renderProgress);
+
+/* ---------------- Init ---------------- */
+renderToday();
+</script>
+</body>
+</html>
